@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true">
+  <!-- Distant mint atmospheric ridge -->
+  <path d="M0,115 L120,76 L230,98 L360,48 L485,84 L620,38 L760,86 L910,44 L1065,88 L1210,36 L1335,74 L1440,56 L1440,160 L0,160 Z" fill="#6FD49E" fill-opacity="0.35"/>
+  <!-- Mid Front Range pine ridge -->
+  <path d="M0,126 L95,94 L205,112 L340,66 L465,104 L595,58 L735,106 L875,62 L1030,108 L1170,56 L1305,96 L1440,78 L1440,160 L0,160 Z" fill="#1E6B45"/>
+  <!-- Deep pine shadow ridge -->
+  <path d="M0,136 L150,104 L285,124 L425,84 L555,118 L705,74 L845,120 L985,80 L1125,118 L1275,78 L1440,108 L1440,160 L0,160 Z" fill="#144E32"/>
+  <!-- Foreground midnight navy transition into footer -->
+  <path d="M0,145 L180,120 L330,138 L490,108 L645,136 L810,102 L970,134 L1145,104 L1295,132 L1440,114 L1440,160 L0,160 Z" fill="#0F2A4A"/>
+</svg>

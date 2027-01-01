@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 72" width="120" height="72" role="img" aria-label="Peaks Exterior Solutions twin-peak emblem">
+  <title>Peaks Exterior Solutions</title>
+  <!-- Left peak (Midnight Peak Navy) -->
+  <polygon points="6,64 40,12 74,64" fill="#0F2A4A"/>
+  <polygon points="40,12 52,30 43,27 37,33 30,27" fill="#F4F6F8"/>
+  <!-- Right peak (Front Range Pine) -->
+  <polygon points="42,64 78,18 114,64" fill="#1E6B45"/>
+  <polygon points="78,18 89,32 81,29 76,34 69,29" fill="#E8F4EE"/>
+  <!-- Front interlocking ridge highlight -->
+  <polygon points="34,64 56,36 78,64" fill="#0F2A4A"/>
+  <polygon points="56,36 78,64 66,64 54,46" fill="#6FD49E"/>
+  <!-- Crisp editorial base bar -->
+  <rect x="4" y="62" width="112" height="5" rx="2.5" fill="#1E6B45"/>
+</svg>

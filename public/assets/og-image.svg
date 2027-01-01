@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#F4F6F8"/>
+  <g fill="none" stroke="#0F2A4A" stroke-opacity="0.07" stroke-width="2">
+    <path d="M-20,120 C220,40 420,210 680,105 C900,20 1060,160 1240,90"/>
+    <path d="M-20,200 C240,115 440,290 700,185 C920,100 1080,235 1240,170"/>
+    <path d="M-20,280 C260,195 460,365 720,265 C940,180 1100,315 1240,250"/>
+  </g>
+  <!-- Territory stamp -->
+  <g transform="translate(815 58) rotate(-2.5)">
+    <rect width="315" height="64" rx="4" fill="#FFFFFF" stroke="#0F2A4A" stroke-width="2.5"/>
+    <rect x="5" y="5" width="305" height="54" rx="2" fill="none" stroke="#0F2A4A" stroke-width="1"/>
+    <text x="157" y="29" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="14" fill="#0F2A4A" letter-spacing="1.2">WOLF RANCH &amp; POWERS</text>
+    <text x="157" y="48" text-anchor="middle" font-family="sans-serif" font-weight="600" font-size="12" fill="#1E6B45" letter-spacing="1">COLORADO SPRINGS, CO 80924</text>
+  </g>
+  <!-- Logo -->
+  <g transform="translate(76 62)">
+    <polygon points="6,64 40,12 74,64" fill="#0F2A4A"/>
+    <polygon points="40,12 52,30 43,27 37,33 30,27" fill="#F4F6F8"/>
+    <polygon points="42,64 78,18 114,64" fill="#1E6B45"/>
+    <polygon points="78,18 89,32 81,29 76,34 69,29" fill="#E8F4EE"/>
+    <rect x="4" y="62" width="112" height="5" rx="2.5" fill="#1E6B45"/>
+    <text x="136" y="44" font-family="sans-serif" font-weight="800" font-size="40" fill="#0F2A4A" letter-spacing="1">PEAKS</text>
+    <text x="138" y="66" font-family="sans-serif" font-weight="700" font-size="15" fill="#1E6B45" letter-spacing="2.2">EXTERIOR SOLUTIONS</text>
+  </g>
+  <!-- Headline -->
+  <text x="76" y="230" font-family="sans-serif" font-weight="800" font-size="56" fill="#0F2A4A">Your driveway, yard &amp; bins.</text>
+  <text x="76" y="294" font-family="sans-serif" font-weight="800" font-size="56" fill="#1E6B45">Handled year-round.</text>
+  <text x="76" y="348" font-family="sans-serif" font-weight="500" font-size="24" fill="#2C3E52">Quiet Greenworks 60V/80V gear • Concrete-safe ice melt • Plain-water wash</text>
+  <!-- Pricing pills -->
+  <g transform="translate(76 385)">
+    <rect x="0" width="230" height="54" rx="8" fill="#FFFFFF" stroke="#0F2A4A" stroke-width="2"/>
+    <text x="115" y="34" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="19" fill="#0F2A4A">Snow Starting at $35</text>
+    <rect x="246" width="235" height="54" rx="8" fill="#FFFFFF" stroke="#0F2A4A" stroke-width="2"/>
+    <text x="363.5" y="34" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="19" fill="#0F2A4A">Wash Starting at $99</text>
+    <rect x="497" width="245" height="54" rx="8" fill="#FFFFFF" stroke="#0F2A4A" stroke-width="2"/>
+    <text x="619.5" y="34" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="19" fill="#0F2A4A">2 Bins Starting at $29</text>
+    <rect x="758" width="290" height="54" rx="8" fill="#0F2A4A"/>
+    <text x="903" y="34" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="19" fill="#6FD49E">Bundle Starting at $179/mo</text>
+  </g>
+  <!-- Mountain Ridge Footer -->
+  <path d="M0,535 L160,485 L340,515 L520,468 L710,512 L900,464 L1075,508 L1200,478 L1200,630 L0,630 Z" fill="#1E6B45"/>
+  <path d="M0,565 L210,520 L420,552 L640,505 L860,548 L1040,510 L1200,540 L1200,630 L0,630 Z" fill="#0F2A4A"/>
+  <text x="76" y="602" font-family="sans-serif" font-weight="600" font-size="18" fill="#E8F4EE">Starting prices shown. Final quote may vary by size, slope, snow depth, or condition. • peakssolutions.company</text>
+</svg>
