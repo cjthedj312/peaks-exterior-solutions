@@ -1,4 +1,21 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+
+# Explicitly welcome AI search & answer engine crawlers (AEO)
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
 
 Sitemap: https://peakssolutions.company/sitemap.xml
