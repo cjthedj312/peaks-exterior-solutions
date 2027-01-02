@@ -32,7 +32,7 @@
       <header class="chatbot-header">
         <div>
           <div class="chatbot-header-title">Peaks Quote Assistant</div>
-          <div class="chatbot-header-sub">Wolf Ranch &amp; Powers • Starting-at quotes</div>
+          <div class="chatbot-header-sub">Wolf Ranch &amp; Powers • Quick, clean &amp; easy quotes</div>
         </div>
         <button type="button" class="chatbot-close" id="chatbot-close" aria-label="Close quote assistant">Close</button>
       </header>
@@ -45,11 +45,13 @@
           <button type="button" class="chat-chip chat-chip-btn" data-chat-prompt="Need snow shoveling on my 2-car driveway in Wolf Ranch 80924">Snow Clear</button>
           <button type="button" class="chat-chip chat-chip-btn" data-chat-prompt="Looking for driveway pressure washing Starting at $99 intro">Driveway Wash</button>
           <button type="button" class="chat-chip chat-chip-btn" data-chat-prompt="Interested in 2-bin trash sanitizing Starting at $29 intro">2-Bin Wash</button>
+          <button type="button" class="chat-chip chat-chip-btn" data-chat-prompt="Need a 5-gal concrete-safe ice-melt bucket Starting at $25 new / $18 refill">Ice-Melt Bucket</button>
           <button type="button" class="chat-chip chat-chip-btn" data-chat-prompt="Tell me about the All-Season Peaks Bundle Starting at $179/mo">All-Season Bundle</button>
+          <button type="button" class="chat-chip chat-chip-btn" data-chat-prompt="Need a commercial / HOA custom quote for our property">Commercial / HOA</button>
         </div>
       </div>
       <div class="chatbot-messages" id="chatbot-messages" aria-live="polite">
-        <div class="chat-msg chat-msg--assistant">Hi neighbor! Tell me which service you need (snow clear, driveway wash, bins, lawn, or cleanup) and your street or ZIP (e.g. 80924). I'll give you a Starting at quote, check your area, and tell you which photos help most.</div>
+        <div class="chat-msg chat-msg--assistant">Hi neighbor! Tell me what you need — residential care, ice-melt buckets &amp; treatments, or a Commercial / HOA custom quote — plus your street or ZIP (e.g. 80924). I'll give you a quick Starting at quote, check your zone, and show which photos help most.</div>
       </div>
       <form class="chatbot-form" id="chatbot-form" novalidate>
         <div class="hp-field" aria-hidden="true">
@@ -240,10 +242,96 @@
     scrollMessages();
   }
 
+  function getSafeHttpsUrl(rawUrl) {
+    if (typeof rawUrl !== "string" || !rawUrl.trim()) return null;
+    try {
+      const parsed = new URL(rawUrl.trim());
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        return parsed.toString();
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function getSafeGoogleMapsUrl(rawUrl) {
+    const safe = getSafeHttpsUrl(rawUrl);
+    if (!safe) return null;
+    try {
+      const parsed = new URL(safe);
+      if (
+        parsed.protocol === "https:" &&
+        (parsed.hostname === "www.google.com" || parsed.hostname === "maps.google.com") &&
+        parsed.pathname.startsWith("/maps")
+      ) {
+        return parsed.toString();
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function appendSafeTextWithLinks(container, text) {
+    const str = String(text || "");
+    const linkRe = /(https:\/\/[^\s<>"')]+|\/booking\.html\b)/g;
+    let lastIndex = 0;
+    let match;
+    while ((match = linkRe.exec(str)) !== null) {
+      if (match.index > lastIndex) {
+        container.appendChild(document.createTextNode(str.slice(lastIndex, match.index)));
+      }
+      const rawToken = match[0];
+      const cleaned = rawToken.replace(/[.,;:!?]+$/, "");
+      const trailing = rawToken.slice(cleaned.length);
+      if (cleaned === "/booking.html") {
+        const a = document.createElement("a");
+        a.href = "/booking.html";
+        a.textContent = "/booking.html";
+        a.style.cssText = "color:var(--pine);font-weight:700;text-decoration:underline;";
+        a.addEventListener("click", (ev) => {
+          const prefill = state.lastBookingPrefill;
+          if (!prefill) return;
+          ev.preventDefault();
+          try {
+            sessionStorage.setItem("peaks_booking_prefill", JSON.stringify(prefill));
+          } catch (_) {}
+          const params = new URLSearchParams();
+          if (prefill.service) params.set("service", prefill.service);
+          if (prefill.address) params.set("address", prefill.address);
+          if (prefill.quote) params.set("quote", prefill.quote);
+          window.location.href = `/booking.html?${params.toString()}`;
+        });
+        container.appendChild(a);
+      } else {
+        const safeUrl = getSafeHttpsUrl(cleaned);
+        if (safeUrl) {
+          const a = document.createElement("a");
+          a.href = safeUrl;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = cleaned;
+          a.style.cssText = "color:var(--pine);font-weight:700;text-decoration:underline;word-break:break-all;";
+          container.appendChild(a);
+        } else {
+          container.appendChild(document.createTextNode(cleaned));
+        }
+      }
+      if (trailing) {
+        container.appendChild(document.createTextNode(trailing));
+      }
+      lastIndex = match.index + rawToken.length;
+    }
+    if (lastIndex < str.length) {
+      container.appendChild(document.createTextNode(str.slice(lastIndex)));
+    }
+  }
+
   function appendAssistantText(text) {
     const div = document.createElement("div");
     div.className = "chat-msg chat-msg--assistant";
-    div.textContent = text;
+    appendSafeTextWithLinks(div, text);
     messagesBox.appendChild(div);
     scrollMessages();
   }
@@ -263,16 +351,43 @@
     }
 
     if (data.mapContext && (data.mapContext.formattedAddress || data.mapContext.neighborhood)) {
+      const zone =
+        data.mapContext.serviceZone ||
+        (data.mapContext.inTargetTerritory ? "residential_core" : "commercial_or_extended");
+
+      const zoneBadge = document.createElement("div");
+      const isCore = zone === "residential_core";
+      zoneBadge.textContent = isCore
+        ? "Residential Service Zone"
+        : "Extended / Commercial Quote Zone";
+      zoneBadge.style.cssText = isCore
+        ? "display:inline-block;margin-top:0.25rem;margin-bottom:0.2rem;padding:0.16rem 0.5rem;border-radius:999px;font-size:0.72rem;font-weight:700;background:var(--mint-soft);color:var(--pine);border:1px solid var(--pine);"
+        : "display:inline-block;margin-top:0.25rem;margin-bottom:0.2rem;padding:0.16rem 0.5rem;border-radius:999px;font-size:0.72rem;font-weight:700;background:#FEF3C7;color:#92400E;border:1px solid #D97706;";
+      card.appendChild(zoneBadge);
+
       const loc = document.createElement("div");
       loc.style.fontWeight = "600";
-      loc.style.marginTop = "0.2rem";
-      const areaNote = data.mapContext.inTargetTerritory
-        ? "In primary Wolf Ranch / Powers territory"
-        : "Colorado Springs area check";
-      loc.textContent = `${data.mapContext.formattedAddress || data.mapContext.neighborhood} — ${areaNote}`;
+      loc.style.marginTop = "0.15rem";
+      loc.textContent = data.mapContext.formattedAddress || data.mapContext.neighborhood;
       card.appendChild(loc);
 
-      if (data.mapContext.streetViewAvailable === true && data.mapContext.streetViewProxyPath) {
+      const safeMapsUrl = getSafeGoogleMapsUrl(data.mapContext.googleMapsUrl);
+      if (safeMapsUrl) {
+        const mapsLink = document.createElement("a");
+        mapsLink.href = safeMapsUrl;
+        mapsLink.target = "_blank";
+        mapsLink.rel = "noopener noreferrer";
+        mapsLink.textContent = "Open in Google Maps";
+        mapsLink.style.cssText =
+          "display:inline-flex;align-items:center;gap:0.25rem;margin-top:0.35rem;padding:0.22rem 0.55rem;border-radius:5px;border:1px solid var(--navy);background:#FFFFFF;color:var(--navy);font-size:0.75rem;font-weight:700;text-decoration:none;";
+        card.appendChild(mapsLink);
+      }
+
+      if (
+        data.mapContext.streetViewAvailable === true &&
+        typeof data.mapContext.streetViewProxyPath === "string" &&
+        data.mapContext.streetViewProxyPath.startsWith("/api/streetview?")
+      ) {
         const img = document.createElement("img");
         img.className = "chat-streetview-img";
         img.src = data.mapContext.streetViewProxyPath;
@@ -324,6 +439,7 @@
 
     const bookBtn = document.createElement("button");
     bookBtn.type = "button";
+    bookBtn.setAttribute("data-chatbot-book", "true");
     bookBtn.className = "btn btn-primary btn-sm";
     bookBtn.style.marginTop = "0.55rem";
     bookBtn.style.width = "100%";

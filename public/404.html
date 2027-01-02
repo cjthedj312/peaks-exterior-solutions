@@ -9,18 +9,48 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <main style="min-height: 80vh; display: flex; align-items: center; justify-content: center; padding: 3rem 1.25rem; background: var(--canvas, #F4F6F8);">
-    <div style="max-width: 540px; width: 100%; background: #FFFFFF; border: 2px solid #0F2A4A; border-radius: 12px; padding: 2.5rem 2rem; box-shadow: 6px 6px 0 #0F2A4A; text-align: center;">
+  <header class="site-header">
+    <div class="container header-inner" style="flex-wrap:wrap;">
+      <a class="brand-lockup" href="/">
+        <img class="brand-logo" src="/assets/logo-peaks.svg" alt="Peaks Exterior Solutions logo" width="54" height="32" />
+        <span class="brand-wordmark">
+          <span class="brand-title">PEAKS</span>
+          <span class="brand-sub">Exterior Solutions</span>
+        </span>
+      </a>
+      <nav class="primary-nav" aria-label="Primary navigation" style="display:flex;position:static;border:0;box-shadow:none;background:transparent;padding:0;max-width:100%;">
+        <ul class="nav-list" style="flex-direction:row;flex-wrap:wrap;gap:0.2rem;">
+          <li><a class="nav-link" href="/">Home</a></li>
+          <li><a class="nav-link" href="/products.html">Products</a></li>
+          <li><a class="nav-link" href="/pricing.html">Pricing</a></li>
+          <li><a class="nav-link" href="/booking.html">Book</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="band-navy" style="min-height: 75vh; display: flex; align-items: center; justify-content: center; padding: 3rem 1.25rem;">
+    <div class="editorial-card" style="max-width: 560px; width: 100%; padding: 2.5rem 2rem; text-align: center;">
       <p style="font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.14em; text-transform: uppercase; color: #1E6B45; margin-bottom: 0.75rem;">Error 404 • Off the Trail</p>
-      <h1 style="font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: clamp(1.9rem, 4vw, 2.5rem); color: #0F2A4A; margin-bottom: 0.75rem;">Page not found</h1>
-      <p style="font-family: 'Inter', sans-serif; color: #2C3E52; line-height: 1.6; margin-bottom: 1.75rem;">
-        That link doesn't lead anywhere on <strong>peakssolutions.company</strong>. Head back to our home page or grab a quick 2-minute quote.
+      <h1 style="font-size: clamp(1.9rem, 4vw, 2.5rem); margin-bottom: 0.75rem;">Page not found</h1>
+      <p style="margin-bottom: 1.75rem;">
+        That link doesn't lead anywhere on <strong>peakssolutions.company</strong>. Head back to our home page, browse products, or grab a quick 2-minute quote.
       </p>
       <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center;">
-        <a href="/" style="display: inline-block; background: #0F2A4A; color: #FFFFFF; font-family: 'Montserrat', sans-serif; font-weight: 700; text-decoration: none; padding: 0.8rem 1.4rem; border-radius: 8px;">Back Home</a>
-        <a href="/booking" style="display: inline-block; background: #1E6B45; color: #FFFFFF; font-family: 'Montserrat', sans-serif; font-weight: 700; text-decoration: none; padding: 0.8rem 1.4rem; border-radius: 8px;">Book a Quote</a>
+        <a href="/" class="btn btn-navy">Back Home</a>
+        <a href="/products.html" class="btn btn-secondary">View Products</a>
+        <a href="/booking.html" class="btn btn-primary">Book a Quote</a>
       </div>
     </div>
   </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom" style="margin-top:0;border-top:0;padding-top:0;">
+        <span>&copy; Peaks Exterior Solutions • Colorado Springs, CO</span>
+        <span>Starting prices shown. Final quote may vary by size, slope, snow depth, or condition.</span>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>

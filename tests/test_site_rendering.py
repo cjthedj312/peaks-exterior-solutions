@@ -486,7 +486,7 @@ class TestSiteRendering(unittest.TestCase):
             # Verify booking handoff link/button navigates to booking.html and prefills form
             handoff_clicked = cdp.eval_js(
                 """(() => {
-                  const els = Array.from(document.querySelectorAll('[data-chatbot-book], a[href*="booking.html"], button'));
+                  const els = Array.from(document.querySelectorAll('#chatbot-messages [data-chatbot-book], [data-chatbot-book], #chatbot-messages button'));
                   const target = els.find(el => /Continue to Booking|Book This|Proceed to Booking/i.test(el.textContent || ''));
                   if (!target) return false;
                   target.click();

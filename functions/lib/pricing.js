@@ -23,7 +23,7 @@ export const SERVICE_CATALOG = {
       rangeLabel:
         'Starting at $35 intro / Starting at $45 regular (0–4", std 2-car); 5–8"+ Starting at $65–$85; sidewalks/steps/steep inclines Starting at +$15–$25; ice-melt add-on Starting at $15 intro (Starting at $20 reg. / Starting at $30 standalone)',
       notes:
-        "Quiet cordless clearing with concrete-safe calcium/magnesium chloride ice melt."
+        "Fast, reliable snow clearing with concrete-safe calcium/magnesium chloride ice melt."
     },
     wash: {
       id: "wash",
@@ -55,7 +55,7 @@ export const SERVICE_CATALOG = {
       rangeLabel:
         "Starting at $39 intro / Starting at $45–$55 weekly or Starting at $60–$75 bi-weekly (<= 1/4 acre)",
       notes:
-        "Quiet Greenworks Pro 60V/80V cordless mowing, trimming, and walkway edging."
+        "Fast, clean, and reliable mowing, trimming, and walkway edging."
     },
     cleanup: {
       id: "cleanup",
@@ -123,7 +123,7 @@ export const SERVICE_CATALOG = {
       startingAt: 119,
       rangeLabel:
         "Starting at $119–$139/mo bi-weekly or Starting at $169–$199/mo weekly (Apr–Oct, <= 1/4 acre)",
-      notes: "Quiet cordless mowing and edging on a recurring Apr–Oct schedule."
+      notes: "Fast, reliable mowing and edging on a recurring Apr–Oct schedule."
     },
     deep_clean: {
       id: "deep_clean",
@@ -140,6 +140,40 @@ export const SERVICE_CATALOG = {
         "Starting at $179/mo (12-mo autopay: Priority Snow Pass + Bi-Weekly Lawn Mowing + Monthly Bin Wash + 10% off add-ons & Bi-Annual Deep Clean)",
       notes: "All-season residential exterior plan with priority scheduling."
     }
+  },
+  products: {
+    ice_melt_bucket: {
+      id: "ice_melt_bucket",
+      label: "5-Gal Concrete-Safe Ice-Melt Bucket",
+      startingAt: 25,
+      rangeLabel: "Starting at $25 new / Starting at $18 refill",
+      notes:
+        "Concrete-safe calcium/magnesium chloride ice melt in a durable 5-gallon porch bucket for fast, easy winter access."
+    },
+    salt_strip: {
+      id: "salt_strip",
+      label: "Perimeter Salt Strips",
+      startingAt: 15,
+      rangeLabel: "Starting at $15–$20",
+      notes:
+        "Targeted concrete-safe salt strip along garage aprons, stoops, and high-traffic edges."
+    },
+    oil_treatment: {
+      id: "oil_treatment",
+      label: "Oil-Stain Concrete Treatments",
+      startingAt: 25,
+      rangeLabel: "Starting at $25–$45",
+      notes:
+        "Spot-applied concrete oil-stain treatment to lift buildup and freshen driveway surfaces."
+    }
+  },
+  commercial: {
+    id: "commercial",
+    label: "Commercial / HOA & Extended-Area Custom Quote",
+    startingAt: 0,
+    rangeLabel: `Starting at custom quote (HOAs, storefronts, parking lots & larger properties — call/text ${CONTACT_PHONE} or email ${CONTACT_EMAIL})`,
+    notes:
+      "Quick, clean & easy custom quoting for HOAs, storefronts, parking lots, and larger properties — including sites outside our standard residential circle."
   },
   referral: {
     id: "neighbor_referral",
@@ -311,6 +345,24 @@ export function normalizeServiceKey(input) {
   }
   if (s === "deep_clean" || s.includes("deep clean") || s.includes("bi-annual")) {
     return "deep_clean";
+  }
+  if (
+    s === "commercial" ||
+    s === "hoa" ||
+    /\b(commercial|hoa|storefront|parking lots?|business|property manager|office park|retail|apartment|complex|large propert(?:y|ies)|extended[- ]area|custom quote)\b/.test(
+      s
+    )
+  ) {
+    return "commercial";
+  }
+  if (
+    s === "products" ||
+    s === "product" ||
+    /\b(bucket|5[\s-]*gal(?:lon)?|refill|salt strips?|perimeter salt|oil[\s-]*stain concrete treatments?|oil treatments?|ice[\s-]*melt bucket|buy ice melt|products?|supplies)\b/.test(
+      s
+    )
+  ) {
+    return "products";
   }
   if (
     s === "snow" ||
@@ -710,6 +762,36 @@ export function buildQuoteEstimate(qualificationState) {
     };
   }
 
+  if (service === "products") {
+    return {
+      serviceLabel: "Exterior Care Products (Ice Melt & Concrete Treatments)",
+      startingAt: 15,
+      rangeLabel:
+        "Starting at $25 new / Starting at $18 refill (5-gal ice-melt bucket); Starting at $15–$20 (perimeter salt strips); Starting at $25–$45 (oil-stain concrete treatments)",
+      addOns: [
+        "5-Gal Concrete-Safe Ice-Melt Bucket: Starting at $25 new / Starting at $18 refill",
+        "Perimeter Salt Strips: Starting at $15–$20",
+        "Oil-Stain Concrete Treatments: Starting at $25–$45"
+      ],
+      notes:
+        "Fast, reliable concrete-safe supplies for quick porch drop-off or local pickup."
+    };
+  }
+
+  if (service === "commercial") {
+    return {
+      serviceLabel: SERVICE_CATALOG.commercial.label,
+      startingAt: 0,
+      rangeLabel: SERVICE_CATALOG.commercial.rangeLabel,
+      addOns: [
+        "HOA walkways & shared entries (Starting at custom quote)",
+        "Storefront snow, ice & wash care (Starting at custom quote)",
+        "Parking lots & larger properties (Starting at custom quote)"
+      ],
+      notes: SERVICE_CATALOG.commercial.notes
+    };
+  }
+
   if (service && SERVICE_CATALOG.plans[service]) {
     const plan = SERVICE_CATALOG.plans[service];
     return {
@@ -727,13 +809,15 @@ export function buildQuoteEstimate(qualificationState) {
     serviceLabel: "Peaks Exterior Care Estimate",
     startingAt: 29,
     rangeLabel:
-      "Starting at $29 (2 bins), Starting at $35 (snow), Starting at $39 (lawn), Starting at $99 (driveway wash), Starting at $119 (cleanup), Starting at $179/mo (All-Season Bundle)",
+      "Starting at $29 (2 bins), Starting at $35 (snow), Starting at $39 (lawn), Starting at $99 (driveway wash), Starting at $119 (cleanup), Starting at $25 new / Starting at $18 refill (5-gal ice-melt bucket), Starting at $179/mo (All-Season Bundle), or custom quote for Commercial / HOA",
     addOns: [
       "Priority Snow Pass (Dec–Mar): Starting at $99–$129/mo",
       "Bin Wash Club (All Year): Starting at $25/mo",
+      "Commercial / HOA & Extended-Area Custom Quote: Starting at custom quote",
       "Neighbor Referral Credit: $15 off for both neighbors"
     ],
-    notes: "Ground-level residential exterior services in Wolf Ranch, Powers & Research Pkwy."
+    notes:
+      "Quick, clean & easy exterior care in Wolf Ranch, Powers & Research Pkwy — plus Commercial, HOA & extended-area custom quotes."
   };
 }
 
@@ -774,11 +858,30 @@ export function getRequestedPhotos(service) {
       "Close-up of any sod/turf strip or single-story gutter section"
     ];
   }
+  if (key === "commercial") {
+    return [
+      "Wide view of parking lot, storefront, or HOA common walkways",
+      "Close-up of main entryways, ramps, or loading/access zones",
+      "Any snow-push staging areas or heavy buildup zones"
+    ];
+  }
+  if (key === "products") {
+    return [
+      "Front porch or garage stoop spot for 5-gal ice-melt bucket drop-off",
+      "Close-up of any oil stains or apron edges if ordering concrete treatments"
+    ];
+  }
   return [
     "Wide front view of your driveway and walkway",
     "Front/back lawn and side-yard gate access",
     "Trash/recycling bins or any specific problem spots"
   ];
+}
+
+export function buildGoogleMapsUrl(address) {
+  const clean = typeof address === "string" ? address.trim() : "";
+  if (!clean) return null;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clean)}`;
 }
 
 // ---------------------------------------------------------------------------

@@ -7,6 +7,7 @@ import {
   CONTACT_PHONE,
   DISCLAIMER,
   SERVICE_CATALOG,
+  buildGoogleMapsUrl,
   buildQuoteEstimate,
   classifyTerritory,
   enforceSameOrigin,
@@ -63,6 +64,8 @@ async function lookupGoogleMaps(address, apiKey) {
         formattedAddress: null,
         neighborhood: null,
         inTargetTerritory: false,
+        serviceZone: null,
+        googleMapsUrl: null,
         streetViewAvailable: false,
         streetViewProxyPath: null
       },
@@ -77,6 +80,10 @@ async function lookupGoogleMaps(address, apiKey) {
         formattedAddress: address,
         neighborhood: territory.neighborhood,
         inTargetTerritory: territory.inTargetTerritory,
+        serviceZone: territory.inTargetTerritory
+          ? "residential_core"
+          : "commercial_or_extended",
+        googleMapsUrl: buildGoogleMapsUrl(address),
         streetViewAvailable: false,
         streetViewProxyPath: null
       },
@@ -142,13 +149,18 @@ async function lookupGoogleMaps(address, apiKey) {
       }
     }
 
+    const resolvedInTarget =
+      updatedTerritory.inTargetTerritory || territory.inTargetTerritory;
     return {
       mapContext: {
         lookupStatus: "google_maps",
         formattedAddress,
         neighborhood: updatedTerritory.neighborhood || territory.neighborhood,
-        inTargetTerritory:
-          updatedTerritory.inTargetTerritory || territory.inTargetTerritory,
+        inTargetTerritory: resolvedInTarget,
+        serviceZone: resolvedInTarget
+          ? "residential_core"
+          : "commercial_or_extended",
+        googleMapsUrl: buildGoogleMapsUrl(formattedAddress),
         streetViewAvailable,
         streetViewProxyPath: streetViewAvailable
           ? `/api/streetview?address=${encodeURIComponent(formattedAddress)}`
@@ -163,6 +175,10 @@ async function lookupGoogleMaps(address, apiKey) {
         formattedAddress: address,
         neighborhood: territory.neighborhood,
         inTargetTerritory: territory.inTargetTerritory,
+        serviceZone: territory.inTargetTerritory
+          ? "residential_core"
+          : "commercial_or_extended",
+        googleMapsUrl: buildGoogleMapsUrl(address),
         streetViewAvailable: false,
         streetViewProxyPath: null
       },
@@ -173,14 +189,14 @@ async function lookupGoogleMaps(address, apiKey) {
 
 function buildSystemInstruction(qualificationState, quoteEstimate, mapContext, requestedPhotos) {
   return [
-    "You are the Peaks Exterior Solutions Quote Assistant for Colorado Springs, CO (Wolf Ranch, Powers Corridor, Research Pkwy, Briargate, Cordera; ZIPs 80924, 80920, 80921, 80927, 80908).",
-    "Operational facts: Local student-run crew using quiet Greenworks Pro 60V/80V cordless tools, concrete-safe calcium/magnesium chloride ice melt, and plain-water stormwater-friendly pressure washing. Ground-level residential services only (no roofs, tall ladders, or commercial lots). Payments: Cash, Check, Venmo, or Zelle.",
+    "You are the Peaks Exterior Solutions Quote Assistant for Colorado Springs, CO (Wolf Ranch, Powers Corridor, Research Pkwy, Briargate, Cordera; core residential ZIPs 80924, 80920, 80921, 80927, 80908).",
+    "Brand tone & services: Quick, clean & easy — fast, reliable exterior care using concrete-safe calcium/magnesium chloride ice melt and plain-water stormwater-friendly pressure washing. We handle residential properties in our core circle, exterior care products (5-gal concrete-safe ice-melt buckets, perimeter salt strips, oil-stain concrete treatments), AND Commercial / HOA / extended-area custom quotes (HOAs, storefronts, parking lots, and larger properties). Payments: Cash, Check, Venmo, or Zelle.",
     "STRICT RULES:",
-    '1. Every service, add-on, or plan price you mention MUST include "Starting at" (e.g., "Starting at $35", "Starting at $179/mo"). Note: neighbor referral credit is "$15 off for both neighbors".',
+    '1. Every service, product, add-on, or plan price you mention MUST include "Starting at" (e.g., "Starting at $35", "Starting at $25 new / Starting at $18 refill", "Starting at $179/mo"). Note: neighbor referral credit is "$15 off for both neighbors".',
     `2. Always include this exact disclaimer verbatim at the end: "${DISCLAIMER}"`,
     `3. NEVER invent street addresses, customer reviews, or testimonials. Direct customers to /booking.html, call/text ${CONTACT_PHONE}, or email ${CONTACT_EMAIL}.`,
-    `4. Keep responses concise (3-5 sentences), helpful, and ask for 2-3 specific area photos when helpful. If mapContext.inTargetTerritory is false, clearly disclose that the address is outside our primary Wolf Ranch / Powers Corridor & Research Pkwy Colorado Springs service area and offer direct contact (${CONTACT_PHONE} / ${CONTACT_EMAIL}) to check travel feasibility.`,
-    `Current catalog summary: Snow (${SERVICE_CATALOG.core.snow.rangeLabel}); Driveway Wash (${SERVICE_CATALOG.core.wash.rangeLabel}); Trash Bins (${SERVICE_CATALOG.core.bins.rangeLabel}); Lawn (${SERVICE_CATALOG.core.lawn.rangeLabel}); Cleanup (${SERVICE_CATALOG.core.cleanup.rangeLabel}); All-Season Bundle (${SERVICE_CATALOG.plans.bundle.rangeLabel}).`,
+    `4. Keep responses concise (3-5 sentences), sharp, friendly, and ask for 2-3 specific area photos when helpful. If mapContext.inTargetTerritory is false OR the user asks about a commercial/HOA/parking lot/business/large property, clearly frame it as outside our standard residential circle (Wolf Ranch, Powers Corridor & Research Pkwy in Colorado Springs) and eligible for an Extended / Commercial Custom Quote via ${CONTACT_PHONE} or ${CONTACT_EMAIL}.`,
+    `Current catalog summary: Snow (${SERVICE_CATALOG.core.snow.rangeLabel}); Driveway Wash (${SERVICE_CATALOG.core.wash.rangeLabel}); Trash Bins (${SERVICE_CATALOG.core.bins.rangeLabel}); Lawn (${SERVICE_CATALOG.core.lawn.rangeLabel}); Cleanup (${SERVICE_CATALOG.core.cleanup.rangeLabel}); All-Season Bundle (${SERVICE_CATALOG.plans.bundle.rangeLabel}); Products (5-gal concrete-safe ice-melt bucket ${SERVICE_CATALOG.products.ice_melt_bucket.rangeLabel}; perimeter salt strips ${SERVICE_CATALOG.products.salt_strip.rangeLabel}; oil-stain concrete treatments ${SERVICE_CATALOG.products.oil_treatment.rangeLabel}); Commercial / HOA (${SERVICE_CATALOG.commercial.rangeLabel}).`,
     `Current qualification state: ${JSON.stringify(qualificationState)}`,
     `Current quote estimate: ${JSON.stringify(quoteEstimate)}`,
     `Address & map context: ${JSON.stringify(mapContext)}`,
@@ -279,7 +295,7 @@ async function callWorkersAi({ aiBinding, systemInstruction, history, message })
   }
   messages.push({ role: "user", content: message });
 
-  const result = await aiBinding.run("@cf/meta/llama-3.1-8b-instruct", {
+  const result = await aiBinding.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
     messages,
     max_tokens: 420
   });
@@ -288,7 +304,9 @@ async function callWorkersAi({ aiBinding, systemInstruction, history, message })
       ? result.response.trim()
       : typeof result?.result?.response === "string"
         ? result.result.response.trim()
-        : "";
+        : typeof result?.choices?.[0]?.message?.content === "string"
+          ? result.choices[0].message.content.trim()
+          : "";
   return text || null;
 }
 
@@ -301,9 +319,9 @@ function buildTerritoryDisclosure(address, mapContext) {
   const displayAddr = mapContext.formattedAddress || address;
   if (!displayAddr) return "";
   if (mapContext.inTargetTerritory) {
-    return `Great news—${mapContext.neighborhood || displayAddr} is right in our Wolf Ranch / Powers & Research service area.`;
+    return `Great news—${mapContext.neighborhood || displayAddr} is right inside our standard Wolf Ranch / Powers & Research residential service zone.`;
   }
-  return `Note: ${displayAddr} is outside our primary Wolf Ranch, Powers Corridor & Research Pkwy Colorado Springs service area (80924/80920/80921/80927/80908), so we may not be able to cover it on a standard route—reach us at ${CONTACT_PHONE} or ${CONTACT_EMAIL} if you'd like us to check feasibility.`;
+  return `Note: ${displayAddr} is outside our standard residential circle (Wolf Ranch, Powers Corridor & Research Pkwy in Colorado Springs — 80924/80920/80921/80927/80908), so it's eligible for an Extended / Commercial Custom Quote. Call/text ${CONTACT_PHONE} or email ${CONTACT_EMAIL} for a quick, easy custom estimate.`;
 }
 
 function buildFallbackReply({
@@ -328,15 +346,15 @@ function buildFallbackReply({
       parts.push(`${greetingPrefix}${directContactLine}`);
     } else {
       parts.push(
-        `${greetingPrefix}Welcome to Peaks Exterior Solutions! We serve Wolf Ranch, Powers Corridor, Research Pkwy, Briargate, and surrounding Colorado Springs (80924) with ground-level residential care.`
+        `${greetingPrefix}Welcome to Peaks Exterior Solutions! We provide quick, clean & easy exterior care across Wolf Ranch, Powers Corridor, Research Pkwy, Briargate, and surrounding Colorado Springs (80924), plus Extended & Commercial / HOA custom quotes.`
       );
     }
     parts.push(
-      `Our core services include Snow Shoveling (${SERVICE_CATALOG.core.snow.introPrice}), Driveway Pressure Washing (${SERVICE_CATALOG.core.wash.introPrice}), Trash Bin Sanitizing (${SERVICE_CATALOG.core.bins.introPrice}), Lawn Mowing (${SERVICE_CATALOG.core.lawn.introPrice}), and our All-Season Peaks Bundle (${SERVICE_CATALOG.plans.bundle.rangeLabel}).`
+      `Popular options: Snow Shoveling (${SERVICE_CATALOG.core.snow.introPrice}), Driveway Pressure Washing (${SERVICE_CATALOG.core.wash.introPrice}), Trash Bin Sanitizing (${SERVICE_CATALOG.core.bins.introPrice}), Lawn Mowing (${SERVICE_CATALOG.core.lawn.introPrice}), 5-Gal Ice-Melt Buckets (${SERVICE_CATALOG.products.ice_melt_bucket.rangeLabel}), All-Season Bundle (${SERVICE_CATALOG.plans.bundle.rangeLabel}), and Commercial / HOA custom quotes.`
     );
     if (!wantsContact) {
       parts.push(
-        "Which service do you need, and what is your street address or neighborhood?"
+        "Which service or product do you need, and what is your street address or ZIP?"
       );
     }
   } else if (qualificationState.stage === "qualifying") {
@@ -346,14 +364,14 @@ function buildFallbackReply({
     if (hasAddress) {
       parts.push(`${wantsContact ? "" : greetingPrefix}${buildTerritoryDisclosure(qualificationState.address, mapContext)}`);
       parts.push(
-        `Which exterior service are you looking for today (Snow Shoveling Starting at $35, Driveway Wash Starting at $99, Trash Bins Starting at $29, Lawn Mowing Starting at $39, Cleanup Starting at $119, or All-Season Bundle Starting at $179/mo)?`
+        `Which exterior care option are you looking for today (Snow Starting at $35, Driveway Wash Starting at $99, Trash Bins Starting at $29, Lawn Mowing Starting at $39, Cleanup Starting at $119, Ice-Melt Bucket Starting at $25 new / Starting at $18 refill, All-Season Bundle Starting at $179/mo, or Commercial / HOA custom quote)?`
       );
     } else {
       parts.push(
         `${wantsContact ? "" : greetingPrefix}Got it—you're interested in ${quoteEstimate.serviceLabel} (${quoteEstimate.rangeLabel}).`
       );
       parts.push(
-        "What is your street address or neighborhood (for example, Wolf Ranch 80924) so we can confirm coverage and tailor your estimate?"
+        "What is your street address or ZIP (for example, Wolf Ranch 80924) so we can check your zone and tailor your estimate?"
       );
     }
   } else if (qualificationState.stage === "photo_request") {
@@ -364,9 +382,13 @@ function buildFallbackReply({
     parts.push(
       `${wantsContact ? "" : greetingPrefix}${territoryNote} For ${quoteEstimate.serviceLabel}, pricing is ${quoteEstimate.rangeLabel}.`
     );
-    if (!outOfArea) {
+    if (!outOfArea && qualificationState.service !== "commercial") {
       parts.push(
-        `To lock in an accurate quote, please share a couple quick details (driveway size/slope, snow depth, bin count, or lot size) or upload up to 3 area photos: (1) ${requestedPhotos[0]}; (2) ${requestedPhotos[1]}.`
+        `To lock in an accurate quote quickly, share a couple details (driveway size/slope, snow depth, bin count, or lot size) or upload up to 3 area photos: (1) ${requestedPhotos[0]}; (2) ${requestedPhotos[1]}.`
+      );
+    } else if (qualificationState.service === "commercial" || outOfArea) {
+      parts.push(
+        `For a fast Extended / Commercial custom quote, share 2–3 site photos here or reach us directly at ${CONTACT_PHONE} / ${CONTACT_EMAIL}.`
       );
     }
   } else if (qualificationState.stage === "ready_to_book") {

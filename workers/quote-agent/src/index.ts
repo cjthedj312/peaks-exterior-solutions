@@ -4,6 +4,7 @@ import {
   CONTACT_PHONE,
   DISCLAIMER,
   SERVICE_CATALOG,
+  buildGoogleMapsUrl,
   buildQuoteEstimate,
   classifyTerritory,
   extractQualification,
@@ -19,7 +20,11 @@ export interface Env {
     run: (
       model: string,
       input: { messages: Array<{ role: string; content: string }>; max_tokens?: number }
-    ) => Promise<{ response?: string; result?: { response?: string } }>;
+    ) => Promise<{
+      response?: string;
+      result?: { response?: string };
+      choices?: Array<{ message?: { content?: string } }>;
+    }>;
   };
   GEMINI_API_KEY?: string;
   GOOGLE_MAPS_API_KEY?: string;
@@ -54,6 +59,8 @@ export interface MapContext {
   formattedAddress: string | null;
   neighborhood: string | null;
   inTargetTerritory: boolean;
+  serviceZone: "residential_core" | "commercial_or_extended" | null;
+  googleMapsUrl: string | null;
   streetViewAvailable: boolean;
   streetViewProxyPath: string | null;
 }
@@ -145,6 +152,8 @@ export class QuoteAgent extends Agent<Env, QuoteState> {
       formattedAddress: null,
       neighborhood: null,
       inTargetTerritory: false,
+      serviceZone: null,
+      googleMapsUrl: null,
       streetViewAvailable: false,
       streetViewProxyPath: null
     },
@@ -217,12 +226,12 @@ export class QuoteAgent extends Agent<Env, QuoteState> {
     }
 
     const systemInstruction = [
-      "You are the Peaks Exterior Solutions Quote Assistant for Colorado Springs, CO (Wolf Ranch, Powers Corridor, Research Pkwy, Briargate, Cordera; ZIPs 80924, 80920, 80921, 80927, 80908).",
-      "Ground-level residential services only with quiet Greenworks Pro 60V/80V cordless gear, concrete-safe ice melt, and plain-water stormwater-friendly pressure washing. Payments: Cash, Check, Venmo, or Zelle.",
-      'Every service, add-on, or plan price MUST include "Starting at".',
+      "You are the Peaks Exterior Solutions Quote Assistant for Colorado Springs, CO (Wolf Ranch, Powers Corridor, Research Pkwy, Briargate, Cordera; core residential ZIPs 80924, 80920, 80921, 80927, 80908).",
+      "Quick, clean & easy — fast, reliable exterior care using concrete-safe calcium/magnesium chloride ice melt and plain-water stormwater-friendly pressure washing. We handle residential properties, exterior care products (5-gal ice-melt buckets, perimeter salt strips, oil-stain concrete treatments), and Commercial / HOA / extended-area custom quotes (HOAs, storefronts, parking lots, larger properties). Payments: Cash, Check, Venmo, or Zelle.",
+      'Every service, product, add-on, or plan price MUST include "Starting at".',
       `Always include verbatim: "${DISCLAIMER}"`,
-      `Never invent street addresses, reviews, or testimonials. Direct customers to /booking.html, call/text ${CONTACT_PHONE}, or email ${CONTACT_EMAIL}. If mapContext.inTargetTerritory is false, disclose that the address is outside our primary Wolf Ranch / Powers Corridor & Research Pkwy Colorado Springs service area.`,
-      `Catalog: Snow (${SERVICE_CATALOG.core.snow.rangeLabel}); Wash (${SERVICE_CATALOG.core.wash.rangeLabel}); Bins (${SERVICE_CATALOG.core.bins.rangeLabel}); Lawn (${SERVICE_CATALOG.core.lawn.rangeLabel}); Cleanup (${SERVICE_CATALOG.core.cleanup.rangeLabel}); Bundle (${SERVICE_CATALOG.plans.bundle.rangeLabel}).`,
+      `Never invent street addresses, reviews, or testimonials. Direct customers to /booking.html, call/text ${CONTACT_PHONE}, or email ${CONTACT_EMAIL}. If mapContext.inTargetTerritory is false OR the user asks about commercial/HOA/parking lot/business/large properties, frame it clearly as outside our standard residential circle (Wolf Ranch, Powers Corridor & Research Pkwy in Colorado Springs) and eligible for an Extended / Commercial Custom Quote.`,
+      `Catalog: Snow (${SERVICE_CATALOG.core.snow.rangeLabel}); Wash (${SERVICE_CATALOG.core.wash.rangeLabel}); Bins (${SERVICE_CATALOG.core.bins.rangeLabel}); Lawn (${SERVICE_CATALOG.core.lawn.rangeLabel}); Cleanup (${SERVICE_CATALOG.core.cleanup.rangeLabel}); Bundle (${SERVICE_CATALOG.plans.bundle.rangeLabel}); Products (5-gal bucket ${SERVICE_CATALOG.products.ice_melt_bucket.rangeLabel}; salt strips ${SERVICE_CATALOG.products.salt_strip.rangeLabel}; oil treatments ${SERVICE_CATALOG.products.oil_treatment.rangeLabel}); Commercial / HOA (${SERVICE_CATALOG.commercial.rangeLabel}).`,
       `Qualification: ${JSON.stringify(qualificationState)}`,
       `Estimate: ${JSON.stringify(quoteEstimate)}`,
       `Map context: ${JSON.stringify(mapContext)}`,
@@ -268,11 +277,16 @@ export class QuoteAgent extends Agent<Env, QuoteState> {
         }
         messages.push({ role: "user", content: message });
 
-        const res = await this.env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+        const res = await this.env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
           messages,
           max_tokens: 420
         });
-        const aiText = (res?.response || res?.result?.response || "").trim();
+        const aiText = (
+          res?.response ||
+          res?.result?.response ||
+          res?.choices?.[0]?.message?.content ||
+          ""
+        ).trim();
         if (aiText) {
           reply = this.enforceDisclaimer(aiText, quoteEstimate);
           mode = "workers-ai";
@@ -385,9 +399,9 @@ export class QuoteAgent extends Agent<Env, QuoteState> {
     const displayAddr = mapContext.formattedAddress || address;
     if (!displayAddr) return "";
     if (mapContext.inTargetTerritory) {
-      return `Great news—${mapContext.neighborhood || displayAddr} is right in our Wolf Ranch / Powers & Research service area.`;
+      return `Great news—${mapContext.neighborhood || displayAddr} is right inside our standard Wolf Ranch / Powers & Research residential service zone.`;
     }
-    return `Note: ${displayAddr} is outside our primary Wolf Ranch, Powers Corridor & Research Pkwy Colorado Springs service area (80924/80920/80921/80927/80908), so we may not cover it on a standard route—call/text ${CONTACT_PHONE} or email ${CONTACT_EMAIL} to check feasibility.`;
+    return `Note: ${displayAddr} is outside our standard residential circle (Wolf Ranch, Powers Corridor & Research Pkwy in Colorado Springs — 80924/80920/80921/80927/80908), so it's eligible for an Extended / Commercial Custom Quote. Call/text ${CONTACT_PHONE} or email ${CONTACT_EMAIL} for a quick, easy custom estimate.`;
   }
 
   private buildFallbackReply(
@@ -409,10 +423,10 @@ export class QuoteAgent extends Agent<Env, QuoteState> {
       parts.push(
         wantsContact
           ? `${prefix}${contactLine}`
-          : `${prefix}Welcome to Peaks Exterior Solutions! We serve Wolf Ranch, Powers Corridor, Research Pkwy, Briargate, and Colorado Springs (80924).`
+          : `${prefix}Welcome to Peaks Exterior Solutions! We provide quick, clean & easy exterior care across Wolf Ranch, Powers Corridor, Research Pkwy, Briargate, and Colorado Springs (80924), plus Commercial / HOA & Extended-Area custom quotes.`
       );
       parts.push(
-        `Which service can we estimate today (Snow Starting at $35, Driveway Wash Starting at $99, Trash Bins Starting at $29, Lawn Starting at $39, Cleanup Starting at $119, or All-Season Bundle Starting at $179/mo), and what is your address?`
+        `Which option can we estimate today (Snow Starting at $35, Driveway Wash Starting at $99, Trash Bins Starting at $29, Lawn Starting at $39, Cleanup Starting at $119, 5-Gal Ice-Melt Bucket Starting at $25 new / Starting at $18 refill, All-Season Bundle Starting at $179/mo, or Commercial / HOA custom quote), and what is your address?`
       );
     } else if (qualificationState.stage === "qualifying") {
       if (wantsContact) parts.push(`${prefix}${contactLine}`);
@@ -427,8 +441,10 @@ export class QuoteAgent extends Agent<Env, QuoteState> {
       parts.push(
         `${wantsContact ? "" : prefix}${this.buildTerritoryDisclosure(qualificationState.address, mapContext)} For ${quoteEstimate.serviceLabel}, pricing is ${quoteEstimate.rangeLabel}.`
       );
-      if (!outOfArea) {
+      if (!outOfArea && qualificationState.service !== "commercial") {
         parts.push(`Please share quick area details or up to 3 photos: (1) ${requestedPhotos[0]}; (2) ${requestedPhotos[1]}.`);
+      } else {
+        parts.push(`For a fast Extended / Commercial custom quote, share 2–3 site photos here or reach us at ${CONTACT_PHONE} / ${CONTACT_EMAIL}.`);
       }
     } else if (qualificationState.stage === "ready_to_book") {
       if (outOfArea) parts.push(`${prefix}${this.buildTerritoryDisclosure(qualificationState.address, mapContext)}`);
@@ -474,6 +490,8 @@ export class QuoteAgent extends Agent<Env, QuoteState> {
           formattedAddress: null,
           neighborhood: null,
           inTargetTerritory: false,
+          serviceZone: null,
+          googleMapsUrl: null,
           streetViewAvailable: false,
           streetViewProxyPath: null
         },
@@ -488,6 +506,10 @@ export class QuoteAgent extends Agent<Env, QuoteState> {
           formattedAddress: address,
           neighborhood: territory.neighborhood,
           inTargetTerritory: territory.inTargetTerritory,
+          serviceZone: territory.inTargetTerritory
+            ? "residential_core"
+            : "commercial_or_extended",
+          googleMapsUrl: buildGoogleMapsUrl(address),
           streetViewAvailable: false,
           streetViewProxyPath: null
         },
@@ -550,13 +572,18 @@ export class QuoteAgent extends Agent<Env, QuoteState> {
         }
       }
 
+      const resolvedInTarget =
+        updatedTerritory.inTargetTerritory || territory.inTargetTerritory;
       return {
         mapContext: {
           lookupStatus: "google_maps",
           formattedAddress,
           neighborhood: updatedTerritory.neighborhood || territory.neighborhood,
-          inTargetTerritory:
-            updatedTerritory.inTargetTerritory || territory.inTargetTerritory,
+          inTargetTerritory: resolvedInTarget,
+          serviceZone: resolvedInTarget
+            ? "residential_core"
+            : "commercial_or_extended",
+          googleMapsUrl: buildGoogleMapsUrl(formattedAddress),
           streetViewAvailable,
           streetViewProxyPath: streetViewAvailable
             ? `/api/streetview?address=${encodeURIComponent(formattedAddress)}`
@@ -571,6 +598,10 @@ export class QuoteAgent extends Agent<Env, QuoteState> {
           formattedAddress: address,
           neighborhood: territory.neighborhood,
           inTargetTerritory: territory.inTargetTerritory,
+          serviceZone: territory.inTargetTerritory
+            ? "residential_core"
+            : "commercial_or_extended",
+          googleMapsUrl: buildGoogleMapsUrl(address),
           streetViewAvailable: false,
           streetViewProxyPath: null
         },
